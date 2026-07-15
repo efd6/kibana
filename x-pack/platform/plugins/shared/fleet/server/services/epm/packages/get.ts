@@ -79,6 +79,8 @@ import { auditLoggingService } from '../../audit_logging';
 import { getFilteredSearchPackages } from '../filtered_packages';
 import { filterAssetPathForParseAndVerifyArchive } from '../archive/parse';
 import { airGappedUtils } from '../airgapped';
+import { communityCatalogService } from '../community';
+import type { CommunityPackageEntry } from '../community';
 
 import type {
   PackageAssetReference,
@@ -179,6 +181,8 @@ export async function getPackages(
     )
   ).filter((p): p is Installable<any> => p !== null);
 
+  const communityItems = getCommunityPackageItems(category);
+
   const filteredPackages = getFilteredSearchPackages();
   let packageList = registryItems
     .map((item) =>
@@ -188,6 +192,14 @@ export async function getPackages(
       )
     )
     .concat(uploadedPackagesNotInRegistry as Installable<any>)
+    .concat(
+      communityItems.map((item) =>
+        createInstallableFrom(
+          item,
+          packageSavedObjects.saved_objects.find(({ id }) => id === item.name)
+        )
+      ) as Installable<any>[]
+    )
     .filter((item) => !filteredPackages.includes(item.id))
     .sort(sortByName);
 
@@ -924,6 +936,29 @@ function sortByName(a: { name: string }, b: { name: string }) {
   } else {
     return 0;
   }
+}
+
+function getCommunityPackageItems(category?: string) {
+  if (!communityCatalogService.isInitialized()) {
+    return [];
+  }
+
+  let entries = communityCatalogService.getPackages();
+
+  if (category) {
+    entries = entries.filter((entry) => entry.categories.includes(category));
+  }
+
+  return entries.map((entry) => ({
+    name: entry.name,
+    title: entry.title,
+    version: entry.version,
+    description: entry.description,
+    type: entry.type,
+    categories: entry.categories,
+    id: entry.name,
+    community_module_path: entry.modulePath,
+  }));
 }
 
 /**
