@@ -536,6 +536,22 @@ export async function getPackageInfo({
   ]);
 
   if (!savedObject && !latestPackage) {
+    const communityEntry = communityCatalogService
+      .getPackages()
+      .find((entry) => entry.name === pkgName);
+    if (communityEntry) {
+      const { fetchCommunityPackage } = await import('../community');
+      const context = await fetchCommunityPackage({
+        modulePath: communityEntry.modulePath,
+        version: `v${communityEntry.version}`,
+      });
+      const result = {
+        ...context.packageInfo,
+        status: installationStatuses.NotInstalled,
+        community_module_path: communityEntry.modulePath,
+      } as PackageInfo;
+      return result;
+    }
     throw new PackageNotFoundError(`[${pkgName}] package not installed or found in registry`);
   }
 
@@ -957,6 +973,7 @@ function getCommunityPackageItems(category?: string) {
     type: entry.type,
     categories: entry.categories,
     id: entry.name,
+    owner: entry.owner,
     community_module_path: entry.modulePath,
   }));
 }

@@ -148,13 +148,17 @@ export const mapToCard = ({
     extraLabelsBadges = getIntegrationLabels(item);
   }
 
-  if ('community_module_path' in item && item.community_module_path) {
+  const communityModulePath =
+    'community_module_path' in item ? (item as any).community_module_path : undefined;
+  const isCommunityOwner = 'owner' in item && (item as any).owner?.type === 'community';
+
+  if (communityModulePath || isCommunityOwner) {
     const communityBadge = (
       <EuiFlexItem key="community_badge" grow={false}>
         <EuiSpacer size="xs" />
         <span>
           <EuiToolTip
-            content={item.community_module_path}
+            content={communityModulePath || 'Community maintained'}
             title={
               <FormattedMessage
                 id="xpack.fleet.packageCard.communityTooltipTitle"
