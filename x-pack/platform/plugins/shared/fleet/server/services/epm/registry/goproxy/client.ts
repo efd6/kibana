@@ -9,7 +9,7 @@ import fetch from 'node-fetch';
 import type { RequestInit } from 'node-fetch';
 import pRetry from 'p-retry';
 
-import { appContextService } from '../../app_context';
+import { appContextService } from '../../../app_context';
 
 import { getProxyAgent, getRegistryProxyUrl } from '../proxy';
 import type { Agent as HttpAgent } from 'http';

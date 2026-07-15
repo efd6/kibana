@@ -148,6 +148,33 @@ export const mapToCard = ({
     extraLabelsBadges = getIntegrationLabels(item);
   }
 
+  if ('community_module_path' in item && item.community_module_path) {
+    const communityBadge = (
+      <EuiFlexItem key="community_badge" grow={false}>
+        <EuiSpacer size="xs" />
+        <span>
+          <EuiToolTip
+            content={item.community_module_path}
+            title={
+              <FormattedMessage
+                id="xpack.fleet.packageCard.communityTooltipTitle"
+                defaultMessage="Community package"
+              />
+            }
+          >
+            <EuiBadge color="hollow" iconType="users" tabIndex={0}>
+              <FormattedMessage
+                id="xpack.fleet.packageCard.communityBadge"
+                defaultMessage="Community"
+              />
+            </EuiBadge>
+          </EuiToolTip>
+        </span>
+      </EuiFlexItem>
+    );
+    extraLabelsBadges = [...(extraLabelsBadges || []), communityBadge];
+  }
+
   const cardResult: IntegrationCardItem = {
     id: `${item.type === 'ui_link' ? 'ui_link' : 'epr'}:${item.id}`,
     description: item.description || '',
