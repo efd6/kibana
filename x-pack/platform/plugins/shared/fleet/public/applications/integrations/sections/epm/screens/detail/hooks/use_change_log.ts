@@ -27,7 +27,10 @@ export const useChangelog = (
     isLoading,
   } = useGetFileByPathQuery(`/package/${packageName}/${latestVersion}/changelog.yml`);
 
-  const error = getFileError?.statusCode === 404 ? null : getFileError;
+  const error =
+    getFileError?.statusCode === 404 || getFileError?.message?.includes('404')
+      ? null
+      : getFileError;
 
   const changelog = useMemo(() => {
     if (!yaml) return [];

@@ -168,6 +168,7 @@ export const OverviewPage: React.FC<Props> = memo(
         : packageInfo.readme || '';
 
     useEffect(() => {
+      if (!readmePath) return;
       sendGetFileByPath(readmePath).then((res) => {
         setMarkdown(res.data || '');
       });

@@ -79,7 +79,7 @@ import { auditLoggingService } from '../../audit_logging';
 import { getFilteredSearchPackages } from '../filtered_packages';
 import { filterAssetPathForParseAndVerifyArchive } from '../archive/parse';
 import { airGappedUtils } from '../airgapped';
-import { communityCatalogService } from '../community';
+import { communityCatalogService, fetchCommunityPackage } from '../community';
 import type { CommunityPackageEntry } from '../community';
 
 import type {
@@ -540,16 +540,17 @@ export async function getPackageInfo({
       .getPackages()
       .find((entry) => entry.name === pkgName);
     if (communityEntry) {
-      const { fetchCommunityPackage } = await import('../community');
-      const context = await fetchCommunityPackage({
+      const { packageInfo: fullInfo } = await fetchCommunityPackage({
         modulePath: communityEntry.modulePath,
         version: `v${communityEntry.version}`,
       });
       const result = {
-        ...context.packageInfo,
+        ...fullInfo,
         status: installationStatuses.NotInstalled,
         community_module_path: communityEntry.modulePath,
-      } as PackageInfo;
+        assets: Registry.groupPathsByService([]),
+        latestVersion: communityEntry.version,
+      } as unknown as PackageInfo;
       return result;
     }
     throw new PackageNotFoundError(`[${pkgName}] package not installed or found in registry`);

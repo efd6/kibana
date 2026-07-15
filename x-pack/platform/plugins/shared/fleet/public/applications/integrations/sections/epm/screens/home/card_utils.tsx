@@ -152,31 +152,26 @@ export const mapToCard = ({
     'community_module_path' in item ? (item as any).community_module_path : undefined;
   const isCommunityOwner = 'owner' in item && (item as any).owner?.type === 'community';
 
+  let communityTitleBadge: React.ReactNode | undefined;
   if (communityModulePath || isCommunityOwner) {
-    const communityBadge = (
-      <EuiFlexItem key="community_badge" grow={false}>
-        <EuiSpacer size="xs" />
-        <span>
-          <EuiToolTip
-            content={communityModulePath || 'Community maintained'}
-            title={
-              <FormattedMessage
-                id="xpack.fleet.packageCard.communityTooltipTitle"
-                defaultMessage="Community package"
-              />
-            }
-          >
-            <EuiBadge color="hollow" iconType="users" tabIndex={0}>
-              <FormattedMessage
-                id="xpack.fleet.packageCard.communityBadge"
-                defaultMessage="Community"
-              />
-            </EuiBadge>
-          </EuiToolTip>
-        </span>
-      </EuiFlexItem>
+    communityTitleBadge = (
+      <EuiToolTip
+        content={communityModulePath || 'Community maintained'}
+        title={
+          <FormattedMessage
+            id="xpack.fleet.packageCard.communityTooltipTitle"
+            defaultMessage="Community package"
+          />
+        }
+      >
+        <EuiBadge color="hollow" iconType="users" tabIndex={0}>
+          <FormattedMessage
+            id="xpack.fleet.packageCard.communityBadge"
+            defaultMessage="Community"
+          />
+        </EuiBadge>
+      </EuiToolTip>
     );
-    extraLabelsBadges = [...(extraLabelsBadges || []), communityBadge];
   }
 
   const cardResult: IntegrationCardItem = {
@@ -198,6 +193,7 @@ export const mapToCard = ({
     isDeprecated,
     deprecationInfo,
     extraLabelsBadges,
+    titleBadge: communityTitleBadge,
   };
 
   if (item.type === 'integration') {

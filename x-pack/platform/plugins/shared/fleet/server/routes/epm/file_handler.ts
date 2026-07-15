@@ -18,6 +18,9 @@ import { getAsset } from '../../services/epm/archive/storage';
 import { getBundledPackageByPkgKey } from '../../services/epm/packages/bundled_packages';
 import { pkgToPkgKey } from '../../services/epm/registry';
 import { unpackArchiveEntriesIntoMemory } from '../../services/epm/archive';
+import { communityCatalogService, extractFileFromGoModuleZip } from '../../services/epm/community';
+import { GoProxyClient } from '../../services/epm/registry/goproxy';
+import { appContextService } from '../../services/app_context';
 import { FleetError } from '../../errors';
 
 const CACHE_CONTROL_10_MINUTES_HEADER: HttpResponseOptions['headers'] = {
@@ -136,33 +139,66 @@ export const getFileHandler: FleetRequestHandler<
         'content-type': contentType,
       },
     });
-  } else {
-    const registryResponse = await getFile(pkgName, pkgVersion, filePath);
-    if (!registryResponse)
+  }
+
+  const communityEntry = communityCatalogService
+    .getPackages()
+    .find((entry) => entry.name === pkgName);
+  if (communityEntry) {
+    const proxyUrl =
+      appContextService.getConfig()?.communityProxyUrl || 'https://proxy.golang.org';
+    const client = new GoProxyClient(proxyUrl);
+    const zipBuffer = await client.getZip(communityEntry.modulePath, `v${pkgVersion}`);
+    const fileBuffer = await extractFileFromGoModuleZip(
+      zipBuffer,
+      communityEntry.modulePath,
+      `v${pkgVersion}`,
+      filePath
+    );
+
+    if (!fileBuffer) {
       return response.custom({
-        body: {},
-        statusCode: 400,
+        body: `community package file not found: ${filePath}`,
+        statusCode: 404,
       });
-
-    const headersToProxy: KnownHeaders[] = ['content-type'];
-    const proxiedHeaders = headersToProxy.reduce((headers, knownHeader) => {
-      const value = registryResponse?.headers.get(knownHeader);
-
-      if (!!value) {
-        headers[knownHeader] = value;
-      }
-      return headers;
-    }, {} as ResponseHeaders);
-
-    if (!proxiedHeaders['content-type'] || typeof proxiedHeaders['content-type'] !== 'string') {
-      throw new FleetError(`unknown content type for file: ${filePath}`);
     }
-    validateContentTypeIsAllowed(proxiedHeaders['content-type']);
+
+    const contentType = mime.contentType(path.extname(filePath)) || 'application/octet-stream';
+    validateContentTypeIsAllowed(contentType);
+    const buffer = sanitize(contentType, fileBuffer);
 
     return response.custom({
-      body: registryResponse.body,
-      statusCode: registryResponse.status,
-      headers: { ...CACHE_CONTROL_10_MINUTES_HEADER, ...proxiedHeaders },
+      body: buffer,
+      statusCode: 200,
+      headers: { ...CACHE_CONTROL_10_MINUTES_HEADER, 'content-type': contentType },
     });
   }
+
+  const registryResponse = await getFile(pkgName, pkgVersion, filePath);
+  if (!registryResponse)
+    return response.custom({
+      body: {},
+      statusCode: 400,
+    });
+
+  const headersToProxy: KnownHeaders[] = ['content-type'];
+  const proxiedHeaders = headersToProxy.reduce((headers, knownHeader) => {
+    const value = registryResponse?.headers.get(knownHeader);
+
+    if (!!value) {
+      headers[knownHeader] = value;
+    }
+    return headers;
+  }, {} as ResponseHeaders);
+
+  if (!proxiedHeaders['content-type'] || typeof proxiedHeaders['content-type'] !== 'string') {
+    throw new FleetError(`unknown content type for file: ${filePath}`);
+  }
+  validateContentTypeIsAllowed(proxiedHeaders['content-type']);
+
+  return response.custom({
+    body: registryResponse.body,
+    statusCode: registryResponse.status,
+    headers: { ...CACHE_CONTROL_10_MINUTES_HEADER, ...proxiedHeaders },
+  });
 };
