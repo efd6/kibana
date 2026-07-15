@@ -118,6 +118,7 @@ import {
   PackageServiceImpl,
   cloudConnectorService,
 } from './services';
+import { communityCatalogService } from './services/epm/community';
 import {
   fetchAgentsUsage,
   fetchFleetUsage,
@@ -857,6 +858,7 @@ export class FleetPlugin
       reportingStart: plugins.reporting,
     });
     licenseService.start(plugins.licensing.license$);
+    communityCatalogService.initialize().catch(() => {});
     this.telemetryEventsSender.start(plugins.telemetry, core).catch(() => {});
     this.bulkActionsResolver?.start(plugins.taskManager).catch(() => {});
     this.fleetUsageSender?.start(plugins.taskManager).catch(() => {});

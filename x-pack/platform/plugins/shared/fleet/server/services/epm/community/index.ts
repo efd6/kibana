@@ -9,3 +9,5 @@ export { fetchCommunityPackage } from './install';
 export type { CommunityInstallParams } from './install';
 export { validateManifest } from './validation';
 export { rewriteGoModuleZip, extractFileFromGoModuleZip } from './archive';
+export { communityCatalogService } from './catalog';
+export type { CommunityPackageEntry } from './catalog';
