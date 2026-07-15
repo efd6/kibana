@@ -42,7 +42,7 @@ export interface DefaultPackagesInstallationError {
 }
 
 export type InstallType = 'reinstall' | 'reupdate' | 'rollback' | 'update' | 'install' | 'unknown';
-export type InstallSource = 'registry' | 'upload' | 'bundled' | 'custom';
+export type InstallSource = 'registry' | 'upload' | 'bundled' | 'custom' | 'community';
 
 export type EpmPackageInstallStatus = 'installed' | 'installing' | 'install_failed';
 export type InstallResultStatus = 'installed' | 'already_installed';
@@ -830,6 +830,7 @@ export interface Installation {
   install_version: string;
   install_started_at: string;
   install_source: InstallSource;
+  community_module_path?: string;
   installed_kibana_space_id?: string;
   keep_policies_up_to_date?: boolean;
   install_format_schema_version?: string;

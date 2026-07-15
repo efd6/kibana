@@ -219,6 +219,8 @@ export const config: PluginConfigDescriptor = {
       enableManagedLogsAndMetricsDataviews: schema.boolean({ defaultValue: true }),
       registryUrl: schema.maybe(schema.uri({ scheme: ['http', 'https'] })),
       registryProxyUrl: schema.maybe(schema.uri({ scheme: ['http', 'https'] })),
+      communityProxyUrl: schema.string({ defaultValue: 'https://proxy.golang.org' }),
+      communityPackages: schema.arrayOf(schema.string(), { defaultValue: [] }),
       agents: schema.object({
         enabled: schema.boolean({ defaultValue: true }),
         elasticsearch: schema.object({

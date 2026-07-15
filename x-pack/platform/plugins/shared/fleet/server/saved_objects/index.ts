@@ -1435,6 +1435,7 @@ export const getSavedObjectTypes = (
           install_version: { type: 'keyword' },
           install_status: { type: 'keyword' },
           install_source: { type: 'keyword' },
+          community_module_path: { type: 'keyword' },
           is_dependency_of: {
             dynamic: false,
             properties: {},

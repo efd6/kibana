@@ -20,6 +20,8 @@ export interface FleetConfigType {
   productVersionsApiTimeoutMs?: number;
   registryUrl?: string;
   registryProxyUrl?: string;
+  communityProxyUrl?: string;
+  communityPackages?: string[];
   agents: {
     enabled: boolean;
     elasticsearch: {

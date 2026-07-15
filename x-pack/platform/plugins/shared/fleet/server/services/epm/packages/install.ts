@@ -88,6 +88,7 @@ import {
   getFilteredInstallPackages,
 } from '../filtered_packages';
 import { isAgentlessEnabled, isOnlyAgentlessIntegration } from '../../utils/agentless';
+import { fetchCommunityPackage } from '../community';
 
 import { _stateMachineInstallPackage } from './install_state_machine/_state_machine_package_install';
 
@@ -448,6 +449,18 @@ interface InstallUploadedArchiveParams {
   skipDataStreamRollover?: boolean;
   isBundledPackage?: boolean;
   skipRateLimitCheck?: boolean;
+}
+
+interface InstallCommunityPackageParams {
+  savedObjectsClient: SavedObjectsClientContract;
+  esClient: ElasticsearchClient;
+  modulePath: string;
+  version: string;
+  spaceId: string;
+  force?: boolean;
+  request?: KibanaRequest;
+  ignoreMappingUpdateErrors?: boolean;
+  skipDataStreamRollover?: boolean;
 }
 
 function getTelemetryEvent(pkgName: string, pkgVersion: string): PackageUpdateEvent {
@@ -1001,6 +1014,7 @@ export type InstallPackageParams = {
   | ({ installSource: Extract<InstallSource, 'upload'> } & InstallUploadedArchiveParams)
   | ({ installSource: Extract<InstallSource, 'bundled'> } & InstallUploadedArchiveParams)
   | ({ installSource: Extract<InstallSource, 'custom'> } & InstallCustomPackageParams)
+  | ({ installSource: Extract<InstallSource, 'community'> } & InstallCommunityPackageParams)
 );
 
 /**
@@ -1114,6 +1128,21 @@ export async function installPackage(args: InstallPackageParams): Promise<Instal
       force,
       request,
       kibanaVersion,
+    });
+    return response;
+  } else if (args.installSource === 'community') {
+    const { modulePath, version, spaceId, force, ignoreMappingUpdateErrors, skipDataStreamRollover } = args;
+    logger.debug(`Kicking off install of community package ${modulePath}@${version}`);
+    const response = await installCommunityPackage({
+      savedObjectsClient,
+      esClient,
+      modulePath,
+      version,
+      spaceId,
+      force,
+      request,
+      ignoreMappingUpdateErrors,
+      skipDataStreamRollover,
     });
     return response;
   }
@@ -1510,6 +1539,55 @@ export async function ensurePackagesCompletedInstall(
 interface NoPkgArgs {
   pkgVersion: string;
   installedPkg?: undefined;
+}
+
+async function installCommunityPackage({
+  savedObjectsClient,
+  esClient,
+  modulePath,
+  version,
+  spaceId,
+  force,
+  request,
+  ignoreMappingUpdateErrors,
+  skipDataStreamRollover,
+}: InstallCommunityPackageParams): Promise<InstallResult> {
+  const packageInstallContext = await fetchCommunityPackage({ modulePath, version });
+  const { packageInfo } = packageInstallContext;
+  const pkgName = packageInfo.name;
+  const pkgVersion = packageInfo.version;
+
+  const installedPkg = await getInstallationObject({
+    savedObjectsClient,
+    pkgName,
+  });
+
+  const installType = getInstallType({ pkgVersion, installedPkg: installedPkg ?? undefined });
+
+  const result = await installPackageWithStateMachine({
+    pkgName,
+    pkgVersion,
+    installSource: 'community',
+    installedPkg: installedPkg ?? undefined,
+    installType,
+    savedObjectsClient,
+    esClient,
+    spaceId,
+    force: force ?? false,
+    packageInstallContext,
+    paths: packageInstallContext.paths,
+    request,
+    ignoreMappingUpdateErrors,
+    skipDataStreamRollover,
+  });
+
+  if (!result.error) {
+    await savedObjectsClient.update(PACKAGES_SAVED_OBJECT_TYPE, pkgName, {
+      community_module_path: modulePath,
+    });
+  }
+
+  return result;
 }
 
 interface HasPkgArgs {
